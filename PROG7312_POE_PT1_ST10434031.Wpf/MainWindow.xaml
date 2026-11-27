@@ -1,0 +1,92 @@
+﻿<!--
+  MainWindow.xaml - the single top-level window for the application.
+  Acts purely as a shell: a fixed header, a persistent navigation bar, an API-offline banner,
+  and a ContentControl that gets swapped between screens by the navigation methods in
+  MainWindow.xaml.cs.
+-->
+<Window x:Class="PROG7312_POE_PT1_ST10434031.Wpf.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Smart-X IoT Mesh Ecosystem" Height="720" Width="1180"
+        MinWidth="900" MinHeight="600"
+        WindowStartupLocation="CenterScreen">
+
+    <Window.Resources>
+        <!-- Navigation tab: muted by default, lit when its Tag is "active" -->
+        <Style x:Key="NavTab" TargetType="Button">
+            <Setter Property="Foreground" Value="{StaticResource MutedBrush}" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="FontFamily" Value="{StaticResource UiFont}" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="Padding" Value="16,10" />
+            <Setter Property="Margin" Value="0,0,4,0" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Root" Background="{TemplateBinding Background}"
+                                BorderBrush="Transparent" BorderThickness="0,0,0,2"
+                                CornerRadius="6,6,0,0" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Root" Property="Background" Value="{StaticResource SurfaceBrush}" />
+                                <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+                            </Trigger>
+                            <Trigger Property="Tag" Value="active">
+                                <Setter TargetName="Root" Property="Background" Value="{StaticResource SurfaceBrush}" />
+                                <Setter TargetName="Root" Property="BorderBrush" Value="{StaticResource AccentBrush}" />
+                                <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+                                <Setter Property="FontWeight" Value="SemiBold" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.4" />
+                                <Setter Property="Cursor" Value="Arrow" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <Grid Margin="24">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- Static header shown on every screen -->
+        <StackPanel Grid.Row="0" Margin="0,0,0,16">
+            <TextBlock Text="Smart-X IoT Mesh Ecosystem" FontSize="28" FontWeight="Bold"/>
+            <TextBlock Text="Real-Time Processing and Device Management" FontSize="14" Opacity="0.7" Margin="0,4,0,0"/>
+
+            <!-- Shown by MainWindow.SetApiOnline when the API cannot be reached -->
+            <Border x:Name="OfflineBanner" Visibility="Collapsed" Margin="0,12,0,0" Padding="12,8"
+                    CornerRadius="6" BorderThickness="1" BorderBrush="#E85D4A" Background="#33E85D4A">
+                <TextBlock TextWrapping="Wrap"
+                           Text="⚠ Cannot reach the Smart-X API at http://localhost:5219. Start the API project - this screen will reconnect automatically."/>
+            </Border>
+        </StackPanel>
+
+        <!-- Persistent navigation bar: the active pillar is highlighted by MainWindow.SetActiveNav -->
+        <Border Grid.Row="1" Margin="0,0,0,16" BorderThickness="0,0,0,1"
+                BorderBrush="{StaticResource BorderBrush2}">
+            <StackPanel Orientation="Horizontal">
+                <Button x:Name="NavHome" Content="Home" Style="{StaticResource NavTab}"
+                        Click="NavHome_Click" />
+                <Button x:Name="NavIngestion" Content="Sensor data ingestion" Style="{StaticResource NavTab}"
+                        Click="NavIngestion_Click" />
+                <Button x:Name="NavStream" Content="Command stream and history" Style="{StaticResource NavTab}"
+                        Click="NavStream_Click" />
+                <Button x:Name="NavTopology" Content="Network topology" Style="{StaticResource NavTab}"
+                        Click="NavTopology_Click" />
+            </StackPanel>
+        </Border>
+
+        <!-- Content host: whichever cached screen is assigned here is what the user sees. -->
+        <ContentControl x:Name="MainContent" Grid.Row="2"/>
+    </Grid>
+</Window>

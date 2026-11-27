@@ -1,0 +1,173 @@
+﻿<UserControl x:Class="PROG7312_POE_PT1_ST10434031.Wpf.IngestionView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <Grid Margin="4">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <!-- Back button -->
+                <RowDefinition Height="Auto"/>
+                <!-- Registration + Attachments, side by side -->
+                <RowDefinition Height="Auto"/>
+                <!-- Live Telemetry + Engagement Feed, together -->
+            </Grid.RowDefinitions>
+
+            <Button Grid.Row="0" Content="&lt; Back to menu" Width="120"
+                HorizontalAlignment="Left" Click="Back_Click" Margin="0,0,0,16"/>
+
+            <!-- ROW 1: two independent action panels, side by side -->
+            <Grid Grid.Row="1" Margin="0,0,0,20">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="20"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+
+                <!-- Register Sensor -->
+                <Border Grid.Column="0" Padding="16" CornerRadius="8" BorderThickness="1"
+                    BorderBrush="{DynamicResource {x:Static SystemColors.ActiveBorderBrushKey}}">
+                    <StackPanel>
+                        <TextBlock Text="Register Sensor" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,10"/>
+
+                        <TextBlock Text="MAC Address" Opacity="0.7" Margin="0,0,0,2"/>
+                        <TextBox x:Name="MacBox" Margin="0,0,0,10" Text="24:6F:28:AA:0"/>
+
+                        <TextBlock Text="Sensor Name" Opacity="0.7" Margin="0,0,0,2"/>
+                        <TextBox x:Name="NameBox" Margin="0,0,0,10"/>
+
+                        <Grid Margin="0,0,0,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="12"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="Zone" Opacity="0.7" Margin="0,0,0,2"/>
+                                <ComboBox x:Name="ZoneCombo" SelectionChanged="ZoneCombo_SelectionChanged">
+                                    <ComboBoxItem Content="Zone 1"/>
+                                    <ComboBoxItem Content="Zone 2"/>
+                                </ComboBox>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="Room (Sub-Zone)" Opacity="0.7" Margin="0,0,0,2"/>
+                                <ComboBox x:Name="RoomCombo"/>
+                            </StackPanel>
+                        </Grid>
+
+                        <Grid Margin="0,0,0,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="12"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="Node ID" Opacity="0.7" Margin="0,0,0,2"/>
+                                <TextBox x:Name="NodeBox" Text="Node-01"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="Category" Opacity="0.7" Margin="0,0,0,2"/>
+                                <ComboBox x:Name="CategoryCombo" SelectedIndex="0">
+                                    <ComboBoxItem Content="Environmental"/>
+                                    <ComboBoxItem Content="Power"/>
+                                    <ComboBoxItem Content="Actuator"/>
+                                </ComboBox>
+                            </StackPanel>
+                        </Grid>
+
+                        <Button Content="Register Sensor" Height="36" Click="RegisterSensor_Click" Margin="0,4,0,4"/>
+                        <TextBlock x:Name="RegisterStatusText" TextWrapping="Wrap" FontSize="12"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- Attach & View Evidence -->
+                <Border Grid.Column="2" Padding="16" CornerRadius="8" BorderThickness="1"
+                    BorderBrush="{DynamicResource {x:Static SystemColors.ActiveBorderBrushKey}}">
+                    <StackPanel>
+                        <TextBlock Text="Attach &amp; View Evidence" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,10"/>
+
+                        <TextBlock Text="Sensor" Opacity="0.7" Margin="0,0,0,2"/>
+                        <ComboBox x:Name="SensorSelectCombo" Margin="0,0,0,10" DisplayMemberPath="MacAddress"
+                              SelectionChanged="SensorSelectCombo_SelectionChanged"/>
+
+                        <Button Content="Choose File &amp; Upload" Height="36" Click="UploadEvidence_Click" Margin="0,0,0,8"/>
+                        <TextBlock x:Name="UploadStatusText" TextWrapping="Wrap" FontSize="12" Margin="0,0,0,10"/>
+
+                        <TextBlock Text="Attachments on selected sensor:" Opacity="0.7" FontSize="12" Margin="0,0,0,4"/>
+                        <ListBox x:Name="AttachmentsList" MaxHeight="140" FontSize="12">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid Margin="0,3,0,3">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Text="{Binding OriginalName}"
+                                               VerticalAlignment="Center" TextWrapping="Wrap"/>
+                                        <Button Grid.Column="1" Content="View" FontSize="11" Padding="6,2"
+                                            Margin="4,0,4,0" Tag="{Binding}" Click="ViewAttachment_Click"/>
+                                        <Button Grid.Column="2" Content="Delete" FontSize="11" Padding="6,2"
+                                            Tag="{Binding}" Click="DeleteAttachment_Click"/>
+                                    </Grid>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <!-- ROW 2: Live Telemetry + Engagement Feed, grouped as one live-state view -->
+            <Border Grid.Row="2" Padding="16" CornerRadius="8" BorderThickness="1"
+                BorderBrush="{DynamicResource {x:Static SystemColors.ActiveBorderBrushKey}}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="3*"/>
+                        <ColumnDefinition Width="16"/>
+                        <ColumnDefinition Width="2*"/>
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Grid.Column="0">
+                        <TextBlock Text="Live Telemetry (anomalies pinned to top)" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,10"/>
+                        <DataGrid x:Name="TelemetryGrid" AutoGenerateColumns="False" IsReadOnly="True"
+                              HeadersVisibility="Column" GridLinesVisibility="None" MaxHeight="300">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="Device" Binding="{Binding DeviceId}" Width="150"/>
+                                <DataGridTextColumn Header="Metric" Binding="{Binding Metric}" Width="120"/>
+                                <DataGridTextColumn Header="Value" Binding="{Binding DisplayValue}" Width="80"/>
+                                <DataGridTextColumn Header="Unit" Binding="{Binding Unit}" Width="60"/>
+                                <DataGridTextColumn Header="Status" Binding="{Binding StatusText}" Width="*"/>
+                            </DataGrid.Columns>
+                            <DataGrid.RowStyle>
+                                <Style TargetType="DataGridRow">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsAnomaly}" Value="True">
+                                            <Setter Property="Background" Value="#3D1F1F"/>
+                                            <Setter Property="FontWeight" Value="Bold"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </DataGrid.RowStyle>
+                        </DataGrid>
+                        <TextBlock x:Name="LocationPathText" Margin="0,10,0,0" FontSize="12" Opacity="0.8"/>
+
+                        <Separator Margin="0,14,0,10"/>
+                        <TextBlock Text="Operator Overloading Demo (PowerReading)" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,8"/>
+                        <TextBlock x:Name="PowerSummaryText" TextWrapping="Wrap" FontSize="12" Margin="0,0,0,8"/>
+                        <Button Content="Recalculate Meters" Width="160" Height="30" HorizontalAlignment="Left" Click="RecalculatePower_Click"/>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="2">
+                        <TextBlock Text="Engagement Activity Feed" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,10"/>
+                        <ListBox x:Name="EngagementList" MaxHeight="300">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding Detail}" TextWrapping="Wrap" Margin="0,4,0,4"/>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </Grid>
+    </ScrollViewer>
+</UserControl>

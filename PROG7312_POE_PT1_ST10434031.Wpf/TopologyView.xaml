@@ -1,0 +1,239 @@
+﻿<!--
+  TopologyView.xaml - Pillar 3: network topology, mesh routing and historical telemetry.
+  Map of the ESP32 mesh (graph), route lookup by MAC (Prim's MST + BFS), node failure
+  simulation (self-healing), and an AVL-tree range query over a sensor's history.
+-->
+<UserControl x:Class="PROG7312_POE_PT1_ST10434031.Wpf.TopologyView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Background="{StaticResource BgBrush}">
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="28,20,28,28">
+
+            <!-- ===== Header ===== -->
+            <Grid Margin="0,0,0,16">
+                <StackPanel>
+                    <TextBlock Text="Network topology and mesh routing" FontSize="24" FontWeight="SemiBold"
+                               FontFamily="{StaticResource UiFont}" Foreground="{StaticResource TextBrush}" />
+                    <TextBlock Text="ESP32 mesh graph, power-efficient routes, self-healing and historical telemetry. Updates every 2 seconds."
+                               Style="{StaticResource MutedText}" Margin="0,4,0,0" />
+                </StackPanel>
+                <Button Content="Back" HorizontalAlignment="Right" VerticalAlignment="Top"
+                        Padding="16,6" Click="Back_Click" />
+            </Grid>
+
+            <!-- ===== Stat tiles ===== -->
+            <UniformGrid Columns="4" Margin="0,0,0,16">
+                <Border Style="{StaticResource Card}" Margin="0,0,8,0">
+                    <StackPanel>
+                        <TextBlock Text="Nodes reaching the gateway" Style="{StaticResource MutedText}" />
+                        <TextBlock x:Name="ReachableText" Text="-" FontSize="22" FontWeight="SemiBold"
+                                   Foreground="{StaticResource TextBrush}" FontFamily="{StaticResource UiFont}" />
+                        <TextBlock x:Name="ReachableSub" Text="" Style="{StaticResource MutedText}" />
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource Card}" Margin="4,0,4,0">
+                    <StackPanel>
+                        <TextBlock Text="Down / cut off" Style="{StaticResource MutedText}" />
+                        <TextBlock x:Name="DownText" Text="-" FontSize="22" FontWeight="SemiBold"
+                                   Foreground="{StaticResource TextBrush}" FontFamily="{StaticResource UiFont}" />
+                        <TextBlock x:Name="DownSub" Text="" Style="{StaticResource MutedText}" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource Card}" Margin="4,0,4,0">
+                    <StackPanel>
+                        <TextBlock Text="Power cost: MST vs all links" Style="{StaticResource MutedText}" />
+                        <TextBlock x:Name="CostText" Text="-" FontSize="22" FontWeight="SemiBold"
+                                   Foreground="{StaticResource TextBrush}" FontFamily="{StaticResource UiFont}" />
+                        <TextBlock x:Name="CostSub" Text="" Style="{StaticResource MutedText}" />
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource Card}" Margin="8,0,0,0">
+                    <StackPanel>
+                        <TextBlock Text="Algorithm time" Style="{StaticResource MutedText}" />
+                        <TextBlock x:Name="AlgoText" Text="-" FontSize="22" FontWeight="SemiBold"
+                                   Foreground="{StaticResource TextBrush}" FontFamily="{StaticResource UiFont}" />
+                        <TextBlock Text="BFS + Prim's MST + Dijkstra on every refresh" Style="{StaticResource MutedText}" />
+                    </StackPanel>
+                </Border>
+            </UniformGrid>
+
+            <!-- ===== Map + route panel ===== -->
+            <Grid Margin="0,0,0,16">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="16" />
+                    <ColumnDefinition Width="340" />
+                </Grid.ColumnDefinitions>
+
+                <!-- Mesh map -->
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <Grid Margin="0,0,0,8">
+                            <StackPanel>
+                                <TextBlock Text="Facility A mesh" Style="{StaticResource PanelTitle}" />
+                                <TextBlock Text="Click a node to trace its route and load its history"
+                                           Style="{StaticResource MutedText}" Margin="0,2,0,0" />
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
+                                <CheckBox x:Name="ShowMstCheck" Content="Highlight MST" IsChecked="True"
+                                          Margin="0,0,12,0" Click="MapOption_Click" />
+                                <CheckBox x:Name="ShowCheapestCheck" Content="Show cheapest route" IsChecked="True"
+                                          Margin="0,0,12,0" Click="MapOption_Click" />
+                                <CheckBox x:Name="ShowAllLinksCheck" Content="Show all links" IsChecked="True"
+                                          Click="MapOption_Click" />
+                            </StackPanel>
+                        </Grid>
+
+                        <!-- 100 m x 60 m facility drawn at 7 px per metre; the Viewbox scales it to fit -->
+                        <Viewbox Stretch="Uniform" MaxHeight="460">
+                            <Canvas x:Name="MapCanvas" Width="700" Height="420" ClipToBounds="True" />
+                        </Viewbox>
+
+                        <!-- Legend -->
+                        <WrapPanel Margin="0,10,0,0">
+                            <StackPanel Orientation="Horizontal" Margin="0,0,16,4">
+                                <Rectangle Width="12" Height="12" Fill="{StaticResource AccentBrush}" Margin="0,0,6,0" />
+                                <TextBlock Text="Gateway" Style="{StaticResource MutedText}" />
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,16,4">
+                                <Ellipse Width="12" Height="12" Fill="{StaticResource OnlineFgBrush}" Margin="0,0,6,0" />
+                                <TextBlock Text="Sensor" Style="{StaticResource MutedText}" />
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,16,4">
+                                <Ellipse Width="12" Height="12" Fill="{StaticResource OfflineBgBrush}" Stroke="{StaticResource MutedBrush}" Margin="0,0,6,0" />
+                                <TextBlock Text="Relay" Style="{StaticResource MutedText}" />
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,16,4">
+                                <Ellipse Width="12" Height="12" Fill="{StaticResource ErrorBgBrush}" Stroke="{StaticResource ErrorFgBrush}" Margin="0,0,6,0" />
+                                <TextBlock Text="Down" Style="{StaticResource MutedText}" />
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,16,4">
+                                <Ellipse Width="12" Height="12" Fill="#3A321A" Stroke="#F2C14E" StrokeDashArray="2,1" Margin="0,0,6,0" />
+                                <TextBlock Text="Cut off" Style="{StaticResource MutedText}" />
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,16,4">
+                                <Rectangle Width="18" Height="3" Fill="{StaticResource AccentBrush}" Margin="0,0,6,0" VerticalAlignment="Center" />
+                                <TextBlock Text="MST link" Style="{StaticResource MutedText}" />
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,16,4">
+                                <Rectangle Width="18" Height="4" Fill="#F2C14E" Margin="0,0,6,0" VerticalAlignment="Center" />
+                                <TextBlock Text="MST route (selected)" Style="{StaticResource MutedText}" />
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,16,4">
+                                <Line X1="0" Y1="2" X2="18" Y2="2" Stroke="#4ED6C2" StrokeThickness="3"
+                                      StrokeDashArray="2,1" Margin="0,0,6,0" VerticalAlignment="Center" />
+                                <TextBlock Text="Cheapest route (Dijkstra)" Style="{StaticResource MutedText}" />
+                            </StackPanel>
+                        </WrapPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- Route lookup -->
+                <Border Grid.Column="2" Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Text="Route lookup" Style="{StaticResource PanelTitle}" />
+                        <TextBlock Text="Enter a MAC address or click a node" Style="{StaticResource MutedText}" Margin="0,2,0,10" />
+
+                        <Grid Margin="0,0,0,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBox x:Name="MacBox" FontFamily="{StaticResource MonoFont}" KeyDown="MacBox_KeyDown"
+                                     ToolTip="e.g. 24:6F:28:AA:01:01" />
+                            <Button Grid.Column="1" Content="Trace" Padding="14,6" Margin="8,0,0,0" Click="Trace_Click" />
+                        </Grid>
+
+                        <TextBlock x:Name="RouteTitle" Text="No node selected" Style="{StaticResource BodyText}"
+                                   FontWeight="SemiBold" TextWrapping="Wrap" />
+                        <TextBlock x:Name="RouteMessage" Text="" Style="{StaticResource MutedText}"
+                                   TextWrapping="Wrap" Margin="0,4,0,10" />
+
+                        <TextBlock Text="Route on the power-efficient MST backbone" Style="{StaticResource MutedText}" Margin="0,0,0,4" />
+                        <ItemsControl x:Name="RouteList" Margin="0,0,0,10">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid Margin="0,1">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="28" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="{Binding Step}" Style="{StaticResource MonoText}"
+                                                   Foreground="{StaticResource MutedBrush}" />
+                                        <StackPanel Grid.Column="1">
+                                            <TextBlock Text="{Binding Name}" Style="{StaticResource BodyText}" />
+                                            <TextBlock Text="{Binding Mac}" Style="{StaticResource MonoText}"
+                                                       Foreground="{StaticResource MutedBrush}" FontSize="11" />
+                                        </StackPanel>
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <TextBlock x:Name="HopsCompareText" Text="" Style="{StaticResource MutedText}"
+                                   TextWrapping="Wrap" Margin="0,0,0,12" />
+
+                        <TextBlock Text="Simulate a failure" Style="{StaticResource MutedText}" Margin="0,0,0,6" />
+                        <WrapPanel>
+                            <Button x:Name="ToggleRadioButton" Content="Fail radio" Padding="12,6" Margin="0,0,8,8"
+                                    IsEnabled="False" Click="ToggleRadio_Click" />
+                            <Button x:Name="PowerButton" Content="Turn sensor off" Padding="12,6" Margin="0,0,8,8"
+                                    IsEnabled="False" Click="Power_Click" />
+                            <Button Content="Restore all radios" Padding="12,6" Margin="0,0,8,8" Click="RestoreAll_Click" />
+                        </WrapPanel>
+                        <TextBlock x:Name="ActionText" Text="" Style="{StaticResource MutedText}" TextWrapping="Wrap" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <!-- ===== Historical telemetry (AVL range query) ===== -->
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock x:Name="HistoryTitle" Text="Historical telemetry" Style="{StaticResource PanelTitle}" />
+                    <TextBlock Text="Range query on the sensor's AVL tree: only the branches that overlap the time window are visited"
+                               Style="{StaticResource MutedText}" Margin="0,2,0,12" />
+
+                    <WrapPanel Margin="0,0,0,10">
+                        <TextBlock Text="From" Style="{StaticResource BodyText}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                        <DatePicker x:Name="FromDate" Width="130" Margin="0,0,6,0" />
+                        <TextBox x:Name="FromTime" Width="60" Text="14:00" FontFamily="{StaticResource MonoFont}"
+                                 VerticalContentAlignment="Center" Margin="0,0,16,0" ToolTip="HH:mm (24-hour)" />
+                        <TextBlock Text="To" Style="{StaticResource BodyText}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                        <DatePicker x:Name="ToDate" Width="130" Margin="0,0,6,0" />
+                        <TextBox x:Name="ToTime" Width="60" Text="16:00" FontFamily="{StaticResource MonoFont}"
+                                 VerticalContentAlignment="Center" Margin="0,0,16,0" ToolTip="HH:mm (24-hour)" />
+                        <Button x:Name="QueryButton" Content="Run range query" Padding="14,6" Margin="0,0,16,0"
+                                IsEnabled="False" Click="Query_Click" />
+                        <Button Content="Last 2 h" Padding="10,6" Margin="0,0,6,0" Tag="2" Click="Quick_Click" />
+                        <Button Content="Last 24 h" Padding="10,6" Margin="0,0,6,0" Tag="24" Click="Quick_Click" />
+                        <Button Content="Last 7 days" Padding="10,6" Tag="168" Click="Quick_Click" />
+                    </WrapPanel>
+
+                    <TextBlock x:Name="HistoryStats" Text="Select a sensor on the map to query its history."
+                               Style="{StaticResource BodyText}" TextWrapping="Wrap" Margin="0,0,0,10" />
+
+                    <!-- Simple line chart of the returned readings -->
+                    <Border x:Name="ChartHost" Height="150" BorderThickness="1" CornerRadius="6"
+                            BorderBrush="{StaticResource BorderBrush2}" Background="{StaticResource BgBrush}"
+                            Margin="0,0,0,10" SizeChanged="ChartHost_SizeChanged">
+                        <Canvas x:Name="ChartCanvas" ClipToBounds="True" />
+                    </Border>
+
+                    <ListView x:Name="HistoryList" MaxHeight="260" FontFamily="{StaticResource MonoFont}" FontSize="12">
+                        <ListView.View>
+                            <GridView>
+                                <GridViewColumn Header="Time" Width="200" DisplayMemberBinding="{Binding LocalTime}" />
+                                <GridViewColumn Header="Metric" Width="130" DisplayMemberBinding="{Binding Metric}" />
+                                <GridViewColumn Header="Value" Width="120" DisplayMemberBinding="{Binding ValueText}" />
+                                <GridViewColumn Header="" Width="90" DisplayMemberBinding="{Binding Flag}" />
+                            </GridView>
+                        </ListView.View>
+                    </ListView>
+                </StackPanel>
+            </Border>
+
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

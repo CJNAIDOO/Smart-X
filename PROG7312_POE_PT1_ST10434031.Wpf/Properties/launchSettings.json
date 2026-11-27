@@ -1,0 +1,10 @@
+{
+  "profiles": {
+    "PROG7312_POE_PT1_ST10434031.Wpf": {
+      "commandName": "Project"
+    },
+    "Profile 1": {
+      "commandName": "Executable"
+    }
+  }
+}

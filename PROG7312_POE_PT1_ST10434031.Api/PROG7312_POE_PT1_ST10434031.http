@@ -1,0 +1,6 @@
+@PROG7312_POE_PT1_ST10434031_HostAddress = http://localhost:5219
+
+GET {{PROG7312_POE_PT1_ST10434031_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

@@ -1,0 +1,6 @@
+<Solution>
+  <Folder Name="/PROG7312_POE_PT1_ST10434031.Api/">
+    <Project Path="PROG7312_POE_PT1_ST10434031.Api/PROG7312_POE_PT1_ST10434031.csproj" />
+  </Folder>
+  <Project Path="PROG7312_POE_PT1_ST10434031.Wpf/PROG7312_POE_PT1_ST10434031.Wpf.csproj" />
+</Solution>

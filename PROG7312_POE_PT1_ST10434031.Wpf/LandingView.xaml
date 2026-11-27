@@ -1,0 +1,40 @@
+﻿<UserControl x:Class="PROG7312_POE_PT1_ST10434031.Wpf.LandingView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UniformGrid Columns="3" Rows="1" HorizontalAlignment="Stretch" VerticalAlignment="Top">
+
+        <!-- Pillar 1: enabled - the only functional pillar in Part 1 -->
+        <Border Margin="8" Padding="20" CornerRadius="8" BorderThickness="1"
+                BorderBrush="{DynamicResource {x:Static SystemColors.ActiveBorderBrushKey}}">
+            <StackPanel>
+                <TextBlock Text="Sensor Data Ingestion" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,8"/>
+                <TextBlock Text="Register sensors, view live telemetry, upload evidence, and monitor anomalies across the Smart-X mesh."
+                           TextWrapping="Wrap" Opacity="0.75" Margin="0,0,0,16"/>
+                <Button Content="Open" Height="36" Click="OpenIngestion_Click"/>
+            </StackPanel>
+        </Border>
+
+        <!-- Pillar 2: Real-Time Command Stream and History (Part 2) -->
+        <Border Margin="8" Padding="20" CornerRadius="8" BorderThickness="1"
+                BorderBrush="{DynamicResource {x:Static SystemColors.ActiveBorderBrushKey}}">
+            <StackPanel>
+                <TextBlock Text="Real-Time Command Stream and History" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,8" TextWrapping="Wrap"/>
+                <TextBlock Text="Watch live device traffic, send commands, undo mistakes, and act on suggested actions."
+                           TextWrapping="Wrap" Opacity="0.75" Margin="0,0,0,16"/>
+                <Button Content="Open" Height="36" Click="OpenCommandStream_Click"/>
+            </StackPanel>
+        </Border>
+
+        <!-- Pillar 3: network topology, mesh routing and historical telemetry -->
+        <Border Margin="8" Padding="20" CornerRadius="8" BorderThickness="1"
+                BorderBrush="{DynamicResource {x:Static SystemColors.ActiveBorderBrushKey}}">
+            <StackPanel>
+                <TextBlock Text="Network Topology and Mesh Routing" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,8" TextWrapping="Wrap"/>
+                <TextBlock Text="Visualise mesh node relationships and routing paths across facilities."
+                           TextWrapping="Wrap" Opacity="0.75" Margin="0,0,0,16"/>
+                <Button Content="Open" Height="36" Click="OpenTopology_Click"/>
+            </StackPanel>
+        </Border>
+
+    </UniformGrid>
+</UserControl>
